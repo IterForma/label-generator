@@ -1,8 +1,10 @@
 # Label Generator
 
+**English** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
+
 A lightweight, offline Chrome/Edge extension and standalone HTML utility for making printable QR, GS1 DataMatrix and Code 128 labels. Intended for inventory and label-printing workflows.
 
-**Current version: 4.2.5** · [Русская документация](README.ru.md)
+**Current version: 4.2.5**
 
 ## Features
 
