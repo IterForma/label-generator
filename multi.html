@@ -1,0 +1,12 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Мультикод</title><link rel="stylesheet" href="popup.css"></head><body><main>
+<div class="topbar"><button type="button" class="window-link" id="open-window" title="Открыть в новой вкладке" aria-label="Открыть в новой вкладке">↗</button><a class="settings-link" href="settings.html" title="Настройки" aria-label="Настройки">⚙</a></div>
+<nav class="tabs"><a href="popup.html">QR-коды</a><a href="dm.html">GS1 DataMatrix</a><a href="barcode.html">Code 128</a><a href="multi.html" aria-current="page">Мультикод</a></nav>
+<h1>Мультикод <small>40 × 52,5 mm</small></h1>
+<p class="hint">Пять QR, два вертикальных Code 128, одна подпись внизу.</p>
+<label for="multi-value">Основное значение для всех кодов</label><input id="multi-value" autocomplete="off" spellcheck="false" placeholder="Введите значение">
+<div class="label-setting"><label for="multi-label">Надпись на этикетке (необязательно)</label><input id="multi-label" autocomplete="off" spellcheck="false" maxlength="96" placeholder="Например, МОЙ СКЛАД"><div class="label-help"><span>До 20 символов. Размер шрифта подстраивается автоматически.</span><output id="multi-count">0 / 20</output></div></div>
+
+<div id="multi-preview" class="preview multi-preview"></div><div class="actions"><button id="multi-svg">Скачать SVG</button><button id="multi-png" class="secondary">Скачать PNG</button><button id="multi-print" class="print-wide">Печать</button></div>
+<section class="bulk"><label for="multi-bulk">Массовая печать — запятая или новая строка</label><textarea id="multi-bulk" autocomplete="off" placeholder="Введите коды через запятую или с новой строки"></textarea><p class="hint">При массовой печати все коды одной этикетки используют значение её строки.</p><button id="multi-bulk-print">Массовая печать</button></section>
+<p id="status" role="status" aria-live="polite"></p>
+</main><script src="app-settings.js"></script><script src="qrcode-lib.js"></script><script src="code128.js"></script><script src="multi.js"></script></body></html>

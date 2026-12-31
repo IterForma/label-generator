@@ -1,0 +1,40 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const source = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
+const opened = [];
+const saved = new Map();
+const state = {value: 'DEMO-00123', label: 'DEMO', bulk: '001\n002'};
+const location = {href: 'chrome-extension://example/popup.html', pathname: '/popup.html', protocol: 'chrome-extension:', hash: '', search: ''};
+const ctx=vm.createContext({
+  URL, TextEncoder, location, document:{baseURI:location.href},
+  localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},
+  chrome:{tabs:{create:async opts=>{opened.push(opts);return {id: 1};}}, windows:{create(){throw Error('unexpected new window')}}},
+  window:{open(){throw Error('unexpected window fallback')}}
+});
+for(const f of ['qrcode-lib.js','datamatrix.js','code128.js','app-settings.js']) vm.runInContext(source(f),ctx,{filename:f});
+const run=expr=>vm.runInContext(expr,ctx);
+(async()=>{
+  const qr=run(`(()=>{const q=new QRCodeLib.QRCode(3,QRCodeLib.ErrorCorrectLevel.H);q.addData('DEMO-00123');q.make();return [q.getModuleCount(),q.isDark(0,0)]})()`);
+  assert.equal(qr[0],29); assert.equal(qr[1],true);
+  const a=run("JSON.stringify(GS1DataMatrix.matrix('010000000000000021DEMO-A'))");
+  const b=run("JSON.stringify(GS1DataMatrix.matrix('010000000000000021DEMO-B'))");
+  assert.notEqual(a,b);const m=JSON.parse(a);assert(m.every(row=>row.length===m.length));
+  assert.equal(run("Code128.encode('ABC').checksum"),1);
+  assert(run("Code128.encodeCompact('012345678901').width < Code128.encode('012345678901').width"));
+  assert.equal(run("AppSettings.presets.length"),24);
+  run("AppSettings.set({lang:'en',preset:'custom',width:58,height:40})");
+  assert.equal(run("AppSettings.t('Печать')"),'Print');
+  assert.equal(run("AppSettings.paperSize().width"),58);
+  for(const name of ['index.html','dm.html','barcode.html','multi.html']){
+    assert(await run(`AppSettings.openTab(${JSON.stringify(name)},${JSON.stringify(state)})`));
+    const o=opened.at(-1), u=new URL(o.url);
+    assert.equal(o.active,true);assert(u.pathname.endsWith(name));
+    assert.deepEqual(JSON.parse(decodeURIComponent(u.hash.slice(14))),state);
+    assert.equal(JSON.parse(u.searchParams.get('prefs')).lang,'en');
+  }
+  assert.equal(opened.length,4);
+  console.log('PASS: QR, GS1 DataMatrix, Code128, preferences and new-tab data transfer');
+})().catch(err=>{console.error(err);process.exit(1);});

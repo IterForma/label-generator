@@ -1,0 +1,10 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Code 128 — штрихкоды</title><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="barcode.css"></head><body><main>
+<div class="topbar"><button type="button" class="window-link" id="open-window" title="Открыть в новой вкладке" aria-label="Открыть в новой вкладке">↗</button><a class="settings-link" href="settings.html" title="Настройки" aria-label="Настройки">⚙</a></div><nav class="tabs"><a href="popup.html">QR-коды</a><a href="dm.html">GS1 DataMatrix</a><a href="barcode.html" aria-current="page">Code 128</a><a href="multi.html">Мультикод</a></nav>
+<h1>Штрихкод <small>Code 128</small></h1>
+<label for="barcode-value">Значение штрихкода</label><input id="barcode-value" autocomplete="off" spellcheck="false" placeholder="Введите значение штрихкода">
+<p class="hint">Поддерживаются цифры, латинские буквы и печатные ASCII-символы. Подпись повторяет значение; последние 4 символа выделены жирным.</p>
+<div id="barcode-preview" class="preview" aria-label="Предпросмотр штрихкода"></div>
+<div class="actions"><button id="barcode-svg">Скачать SVG</button><button id="barcode-png" class="secondary">Скачать PNG</button><button id="barcode-print" class="print-wide">Печать</button></div>
+<section class="bulk"><label for="barcode-bulk">Массовая печать — запятая или новая строка</label><textarea id="barcode-bulk" rows="5" spellcheck="false" autocomplete="off" placeholder="Введите коды через запятую или с новой строки"></textarea><p class="hint">До 100 кодов. Каждый штрихкод — отдельная этикетка, сверху по центру.</p><button id="barcode-bulk-print">Массовая печать</button></section>
+<p id="barcode-status" role="status" aria-live="polite"></p>
+</main><script src="app-settings.js"></script><script src="code128.js"></script><script src="barcode.js"></script></body></html>

@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Генератор этикеток — QR, GS1, Code 128",
+  "version": "4.2.5",
+  "description": "QR, GS1 DataMatrix, Code 128, мультикод, настройки языка и размеров этикеток.",
+  "action": {
+    "default_title": "Генератор этикеток",
+    "default_popup": "popup.html"
+  },
+  "permissions": []
+}
