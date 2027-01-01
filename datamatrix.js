@@ -24,7 +24,7 @@ do{if(r>=0&&c<cols&&m[r][c]===null)utah(r,c);r+=2;c-=2;}while(r<rows&&c>=0);r+=3
 if(m[rows-1][cols-1]===null){m[rows-1][cols-1]=1;m[rows-2][cols-2]=1;}
 return m.map(row=>row.map(v=>v||0));}
 function matrix(value){const words=encode(value);const size=sizes.find(s=>words.length<=s[1]);if(!size)throw Error('Слишком длинный код для Data Matrix (максимум 174 кодовых слова).');const [side,capacity,ecc,regions]=size;
-if(words.length<capacity){words.push(129);while(words.length<capacity){const r=(149*(words.length+1))%253+1;words.push((129+r)%254);}}
+if(words.length<capacity){words.push(129);while(words.length<capacity){const r=(149*(words.length+1))%253+1;const sum=129+r;words.push(sum>254?sum-254:sum);}}
 const raw=place(words.concat(rs(words,ecc)),side-2*regions,side-2*regions);
 const block=(side/regions)-2,full=Array.from({length:side},()=>Array(side).fill(0));
 for(let ry=0;ry<regions;ry++)for(let rx=0;rx<regions;rx++){

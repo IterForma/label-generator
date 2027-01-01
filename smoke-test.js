@@ -23,6 +23,15 @@ const run=expr=>vm.runInContext(expr,ctx);
   const a=run("JSON.stringify(GS1DataMatrix.matrix('010000000000000021DEMO-A'))");
   const b=run("JSON.stringify(GS1DataMatrix.matrix('010000000000000021DEMO-B'))");
   assert.notEqual(a,b);const m=JSON.parse(a);assert(m.every(row=>row.length===m.length));
+  // ECC200 randomized padding must wrap only above 254. At codeword
+  // position 28 this 22x22 symbol contains 254, not zero.
+  const padFixture = '010000000000001721ABCDEFGHIJKLM';
+  const padMatrix = JSON.parse(run(`JSON.stringify(GS1DataMatrix.matrix(${JSON.stringify(padFixture)}))`));
+  assert.equal(padMatrix.length,22);
+  const padBits = [[9,9],[9,10],[10,9],[10,10],[10,11],[11,9],[11,10],[11,11]];
+  assert.equal(padBits.reduce((word,[y,x])=>(word<<1)|padMatrix[y][x],0),254);
+  if(fs.existsSync(path.join(__dirname,'docs/app/datamatrix.js')))
+    assert.equal(source('datamatrix.js'),source('docs/app/datamatrix.js'));
   assert.equal(run("Code128.encode('ABC').checksum"),1);
   assert(run("Code128.encodeCompact('012345678901').width < Code128.encode('012345678901').width"));
   assert.equal(run("AppSettings.presets.length"),24);
