@@ -29,6 +29,7 @@
   const printButton = document.getElementById('print');
   // Carry the current value when moving from the compact popup to index.html.
   // Fragment data is kept local and removed from the address once read.
+  if (textField && labelField) {
   try { labelField.value = localStorage.getItem(LABEL_STORAGE) || ''; } catch {}
   const carried = AppSettings.takeWindowState();
   if (carried) {
@@ -51,6 +52,7 @@
     } catch (error) {
       console.warn('Cannot restore carried input:', error);
     }
+  }
   }
   const measureCanvas = document.createElement('canvas');
   const measureCtx = measureCanvas.getContext('2d');
@@ -350,31 +352,22 @@
     }
   }
 
-  // A dedicated HTML print page receives the *same* serialized SVG document.
-  // Native browser printing keeps QR paths and captions vector-based.
-  // The fragment lets both chrome-extension:// and file:// pages work offline,
-  // without storage permissions, network calls or cross-window message races.
-  function openPrintPage(svgs) {
-    const address = AppSettings.url('print.html');
-    address.hash = 'batch=' + encodeURIComponent(JSON.stringify(svgs));
-    const tab = window.open(address.href, '_blank');
-    if (!tab) { setStatus('Разрешите открытие вкладки печати.', true); return; }
-    setStatus(`Подготовлено баннеров: ${svgs.length}.`);
+  // Print page regenerates the same vector layout from compact input values.
+  function openPrintPage(values,label) {
+    const result=AppSettings.openPrintJob('qr',values,label);
+    if(result==='too-large'){setStatus('Слишком большой пакет печати. Разделите значения на несколько групп.',true);return}
+    if(result!=='opened'){setStatus('Разрешите открытие вкладки печати.',true);return}
+    setStatus(`Подготовлено баннеров: ${values.length}.`);
   }
-  function printSVG() { if (inputValid) openPrintPage([currentSVG]); }
-  function printBulk() {
-    const values = document.getElementById('bulk-values').value.split(/[,\r\n]+/).map(v=>v.trim()).filter(Boolean);
-    if (!values.length) { setStatus('Введите значения через запятую или с новой строки.', true); return; }
-    if (values.length > 100) { setStatus('Не более 100 баннеров за раз.', true); return; }
-    const svgs = [];
-    const label = normalizeLabelInput();
-    try {
-      for (const [index, value] of values.entries()) {
-        const id = 'qr-matrix-' + index;
-        svgs.push(new XMLSerializer().serializeToString(makeSVG(value, makeQR(value), id, label).svg));
-      }
-    } catch(e) { setStatus(e.message?.startsWith('Надпись') ? e.message : 'Ошибка генерации одного из QR: проверьте длину значений.', true); return; }
-    openPrintPage(svgs);
+  function printSVG(){if(inputValid)openPrintPage([textField.value.trim()],normalizeLabelInput())}
+  function printBulk(){
+    const values=document.getElementById('bulk-values').value.split(/[,\r\n]+/).map(v=>v.trim()).filter(Boolean);
+    if(!values.length){setStatus('Введите значения через запятую или с новой строки.',true);return}
+    if(values.length>100){setStatus('Не более 100 баннеров за раз.',true);return}
+    const label=normalizeLabelInput();
+    try { for(const [index,value] of values.entries()) makeSVG(value,makeQR(value),'qr-matrix-'+index,label); }
+    catch(e){setStatus(e.message?.startsWith('Надпись')?e.message:'Ошибка генерации одного из QR: проверьте длину значений.',true);return}
+    openPrintPage(values,label);
   }
 
   async function openStandalonePage() {
@@ -385,6 +378,10 @@
     setStatus('Генератор открыт в новой вкладке.');
   }
 
+  if(!textField && document.getElementById('print-area')){
+    (globalThis.LabelPrintRenderers ||= {}).qr=(value,index,label)=>makeSVG(value,makeQR(value),'qr-matrix-'+index,label).svg;
+    return;
+  }
   textField.addEventListener('input', render);
   labelField.addEventListener('input', () => {
     const label = normalizeLabelInput();

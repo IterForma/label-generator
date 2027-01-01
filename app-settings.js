@@ -45,6 +45,12 @@ const AppSettings=(()=>{
   // Direct file:// pages do not have extension APIs. Browser chooses tab/window.
   try{return !!window.open(u.href,'_blank')}catch{return false}
  }
+ function openPrintJob(kind,values,label=''){
+  const urlToPrint=url('print.html');
+  urlToPrint.hash='job='+encodeURIComponent(JSON.stringify({kind,values,label}));
+  if(urlToPrint.href.length>1800000)return 'too-large';
+  try{return window.open(urlToPrint.href,'_blank')?'opened':'blocked'}catch{return 'blocked'}
+ }
  function paperSize(){return {width:data.width,height:data.height}}
  function printSize(viewBox,kind){
   const [,,w,h]=viewBox;
@@ -132,6 +138,7 @@ const AppSettings=(()=>{
  'SVG сохранён: обе QR-матрицы и текст — векторные.':['SVG saved: both QR matrices and text are vector.','SVG 已保存：两个二维码及文字均为矢量格式。'],
  'Не удалось экспортировать PNG. Попробуйте SVG.':['Could not export PNG. Try SVG.','无法导出 PNG。请尝试 SVG。'],
  'Разрешите открытие вкладки печати.':['Allow the print tab to open.','请允许打开打印标签页。'],
+ 'Слишком большой пакет печати. Разделите значения на несколько групп.':['Print batch too large. Split the values into smaller groups.','打印批次过大，请分成较小的批次。'],
  'Введите значения через запятую или с новой строки.':['Enter values separated by commas or new lines.','输入内容，用逗号或换行分隔。'],
  'Не более 100 баннеров за раз.':['Maximum 100 labels at a time.','一次最多 100 张标签。'],
  'Ошибка генерации одного из QR: проверьте длину значений.':['Could not generate a QR: check value lengths.','无法生成某个二维码，请检查内容长度。'],
@@ -198,6 +205,6 @@ const AppSettings=(()=>{
    if(/^(?:popup|index|dm|barcode|multi|settings)\.html(?:[?#].*)?$/.test(href))el.href=url(href).href;
   }
  }
- return {get,set,url,t,localize,presets,paperSize,printSize,defaults,openTab,takeWindowState};
+ return {get,set,url,t,localize,presets,paperSize,printSize,defaults,openTab,takeWindowState,openPrintJob};
 })();
 if(typeof document!=='undefined'&&typeof document.querySelectorAll==='function')AppSettings.localize();

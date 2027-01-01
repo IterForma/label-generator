@@ -6,10 +6,12 @@
  function points(v){return typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(v),x=>x.segment):Array.from(v)}
  function labelValue(){let v='';for(const c of points(labelField.value).slice(0,20)){if(v.length+c.length>96)break;v+=c}
   if(v!==labelField.value)labelField.value=v;$('multi-count').textContent=points(v).length+' / 20';return v.trim().replace(/\s+/gu,' ')}
+ if(field && labelField){
  try{labelField.value=localStorage.getItem('label-generator.custom-label.v1')||''}catch{}
  const carried=AppSettings.takeWindowState();
  if(carried){if(typeof carried.value==='string')field.value=carried.value;if(typeof carried.label==='string')labelField.value=carried.label;if(typeof carried.bulk==='string')$('multi-bulk').value=carried.bulk}
  else if(location.hash.startsWith('#multi=')){try{const s=JSON.parse(decodeURIComponent(location.hash.slice(7)));if(typeof s.value==='string')field.value=s.value;if(typeof s.label==='string')labelField.value=s.label;history.replaceState(null,'',location.pathname+location.search)}catch{}}
+ }
  function node(name,attrs={},parent){const e=document.createElementNS(ns,name);for(const [k,v]of Object.entries(attrs))e.setAttribute(k,String(v));if(parent)parent.appendChild(e);return e}
  function tw(s,size){ctx.font='800 '+size+'px '+FONT;return ctx.measureText(s).width}
  function text(svg,s,x,y,size){const n=node('text',{x,y,fill:'#000','text-anchor':'middle','font-size':size,'font-weight':800,'font-family':FONT},svg);n.textContent=s}
@@ -66,12 +68,16 @@
  }catch(e){preview.replaceChildren();$('multi-svg').disabled=$('multi-png').disabled=$('multi-print').disabled=true;setStatus(field.value.trim()?(/^[\u0400-\u04ff]/u.test(e.message)?e.message:'Ошибка генерации. Проверьте значения.'):'Введите значение для генерации баннера.',!!field.value.trim());return null}}
  function serialize(svg){return new XMLSerializer().serializeToString(svg)}
  function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}
- function print(svgs){const u=AppSettings.url('print.html');u.hash='batch='+encodeURIComponent(JSON.stringify(svgs));if(!window.open(u.href,'_blank'))setStatus('Разрешите открытие вкладки печати.',true)}
+ function print(values,label){const r=AppSettings.openPrintJob('multi',values,label);if(r!=='opened')setStatus(r==='too-large'?'Слишком большой пакет печати. Разделите значения на несколько групп.':'Разрешите открытие вкладки печати.',true)}
+ if(!field && $('print-area')){
+  (globalThis.LabelPrintRenderers ||= {}).multi=(value,index,label)=>{const r=build(value,label);if(r.blocked)throw Error('Штрихкод слишком плотный для обычной печати 203 dpi. Используйте более короткое значение или больший формат.');return r.svg};
+  return;
+ }
  $('multi-svg').addEventListener('click',()=>{const r=render();if(r)download(new Blob([serialize(r.svg)],{type:'image/svg+xml;charset=utf-8'}),'multi-label.svg')});
  $('multi-png').addEventListener('click',()=>{const r=render();if(!r)return;const u=URL.createObjectURL(new Blob([serialize(r.svg)],{type:'image/svg+xml'})),img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=800;c.height=1050;const g=c.getContext('2d');g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>{if(b)download(b,'multi-label.png')},'image/png')};img.onerror=()=>{URL.revokeObjectURL(u);setStatus('Ошибка PNG.',true)};img.src=u});
- $('multi-print').addEventListener('click',()=>{const r=render();if(r&&!r.blocked)print([serialize(r.svg)])});
+ $('multi-print').addEventListener('click',()=>{const r=render();if(r&&!r.blocked)print([field.value.trim()],labelValue())});
  $('multi-bulk-print').addEventListener('click',()=>{const values=$('multi-bulk').value.split(/[,\r\n]+/).map(x=>x.trim()).filter(Boolean);if(!values.length||values.length>100){setStatus('Введите от 1 до 100 значений.',true);return}
-  try{const rows=values.map(v=>build(v,labelValue()));if(rows.some(r=>r.blocked)){setStatus('Штрихкод слишком плотный для обычной печати 203 dpi. Используйте более короткое значение или больший формат.',true);return}print(rows.map(r=>serialize(r.svg)))}catch(e){setStatus(/^[\u0400-\u04ff]/u.test(e.message)?e.message:'Ошибка генерации. Проверьте значения.',true)}});
+  try{const label=labelValue();const rows=values.map(v=>build(v,label));if(rows.some(r=>r.blocked)){setStatus('Штрихкод слишком плотный для обычной печати 203 dpi. Используйте более короткое значение или больший формат.',true);return}print(values,label)}catch(e){setStatus(/^[\u0400-\u04ff]/u.test(e.message)?e.message:'Ошибка генерации. Проверьте значения.',true)}});
  async function openStandalone(){const ok=await AppSettings.openTab('multi.html',{value:field.value,label:labelValue(),bulk:$('multi-bulk').value});if(!ok)setStatus('Не удалось открыть страницу: проверьте блокировку всплывающих окон.',true)}
  $('open-window')?.addEventListener('click',openStandalone);
  field.addEventListener('input',render);

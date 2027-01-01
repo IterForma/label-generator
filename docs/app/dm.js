@@ -1,7 +1,8 @@
 (() => {'use strict';
 const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
 const field=$('code'),preview=$('dm-preview'),status=$('dm-status');
-const carried=AppSettings.takeWindowState();if(carried){if(typeof carried.value==='string')field.value=carried.value;if(typeof carried.bulk==='string')$('dm-bulk').value=carried.bulk}else if(location.hash.startsWith('#value=')){try{field.value=decodeURIComponent(location.hash.slice(7));history.replaceState(null,'',location.pathname+location.search)}catch{}}
+if(field){const carried=AppSettings.takeWindowState();if(carried){if(typeof carried.value==='string')field.value=carried.value;if(typeof carried.bulk==='string')$('dm-bulk').value=carried.bulk}else if(location.hash.startsWith('#value=')){try{field.value=decodeURIComponent(location.hash.slice(7));history.replaceState(null,'',location.pathname+location.search)}catch{}}}
+
 function normalize(raw){let value=raw.trim();if(!value)throw Error('Введите код маркировки.');
 if(value.startsWith(']d2'))value=value.slice(3);
 value=value.replace(/\\x1[dD]|\\u001[dD]|\[GS\]|<GS>/g,'\x1d');
@@ -44,11 +45,12 @@ return svg;
 function render(){try{const svg=makeSVG(field.value);preview.replaceChildren(svg);status.classList.remove('error');status.textContent=AppSettings.t(`Готово: ${GS1DataMatrix.matrix(normalize(field.value)).length} × ${GS1DataMatrix.matrix(normalize(field.value)).length} модулей. Проверьте код сканером до печати тиража.`);return svg;}catch(e){preview.replaceChildren();status.classList.add('error');status.textContent=AppSettings.t(e.message);return null;}}
 function serialize(svg){return new XMLSerializer().serializeToString(svg)}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}
-function print(svgs){const url=AppSettings.url('print.html');url.hash='batch='+encodeURIComponent(JSON.stringify(svgs));const w=window.open(url.href,'_blank');if(!w){status.classList.add('error');status.textContent=AppSettings.t('Разрешите открытие вкладки печати.');}}
+function print(values){const r=AppSettings.openPrintJob('dm',values);if(r!=='opened'){status.classList.add('error');status.textContent=AppSettings.t(r==='too-large'?'Слишком большой пакет печати. Разделите значения на несколько групп.':'Разрешите открытие вкладки печати.')}}
+if(!field && $('print-area')){(globalThis.LabelPrintRenderers ||= {}).dm=(value)=>makeSVG(value);return}
 $('dm-svg').addEventListener('click',()=>{const svg=render();if(svg)download(new Blob([serialize(svg)],{type:'image/svg+xml;charset=utf-8'}),'gs1-datamatrix.svg')});
 $('dm-png').addEventListener('click',()=>{const svg=render();if(!svg)return;const blob=new Blob([serialize(svg)],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=1040;const vb=svg.getAttribute('viewBox').split(/\s+/).map(Number);c.height=Math.round(1040*vb[3]/vb[2]);const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>{if(b)download(b,'gs1-datamatrix.png')},'image/png')};img.onerror=()=>{URL.revokeObjectURL(url);status.textContent=AppSettings.t('Ошибка PNG.')};img.src=url});
-$('dm-print').addEventListener('click',()=>{const svg=render();if(svg)print([serialize(svg)])});
-$('dm-bulk-print').addEventListener('click',()=>{const values=$('dm-bulk').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(!values.length||values.length>100){status.textContent=AppSettings.t('Введите от 1 до 100 кодов, каждый на новой строке.');return}try{print(values.map(v=>serialize(makeSVG(v))))}catch(e){status.classList.add('error');status.textContent=AppSettings.t(e.message)}});
+$('dm-print').addEventListener('click',()=>{const svg=render();if(svg)print([field.value])});
+$('dm-bulk-print').addEventListener('click',()=>{const values=$('dm-bulk').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);if(!values.length||values.length>100){status.textContent=AppSettings.t('Введите от 1 до 100 кодов, каждый на новой строке.');return}try{for(const v of values)makeSVG(v);print(values)}catch(e){status.classList.add('error');status.textContent=AppSettings.t(e.message)}});
 async function openStandalone(){const ok=await AppSettings.openTab('dm.html',{value:field.value,bulk:$('dm-bulk').value});if(!ok)status.textContent=AppSettings.t('Не удалось открыть страницу: проверьте блокировку всплывающих окон.');}
 $('open-window')?.addEventListener('click',openStandalone);
 field.addEventListener('input',render);if(field.value)render();

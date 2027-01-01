@@ -1,7 +1,8 @@
 (() => {'use strict';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
 const field=$('barcode-value'),preview=$('barcode-preview'),status=$('barcode-status');
-const carried=AppSettings.takeWindowState();if(carried){if(typeof carried.value==='string')field.value=carried.value;if(typeof carried.bulk==='string')$('barcode-bulk').value=carried.bulk}else if(location.hash.startsWith('#value=')){try{field.value=decodeURIComponent(location.hash.slice(7));history.replaceState(null,'',location.pathname+location.search)}catch{}}
+if(field){const carried=AppSettings.takeWindowState();if(carried){if(typeof carried.value==='string')field.value=carried.value;if(typeof carried.bulk==='string')$('barcode-bulk').value=carried.bulk}else if(location.hash.startsWith('#value=')){try{field.value=decodeURIComponent(location.hash.slice(7));history.replaceState(null,'',location.pathname+location.search)}catch{}}}
+
 function node(name,attrs={},parent){const el=document.createElementNS(NS,name);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(parent)parent.appendChild(el);return el;}
 function makeSVG(value){const {bars,width}=Code128.encode(value);
  const svg=node('svg',{xmlns:NS,viewBox:'0 0 800 560',width:400,height:280,role:'img','aria-label':'Code 128'});
@@ -20,11 +21,12 @@ function makeSVG(value){const {bars,width}=Code128.encode(value);
 function serialize(svg){return new XMLSerializer().serializeToString(svg)}
 function render(){try{const svg=makeSVG(field.value.trim());preview.replaceChildren(svg);status.classList.remove('error');status.textContent=AppSettings.t('Готово. Code 128 B с контрольной суммой.');return svg}catch(e){preview.replaceChildren();status.classList.add('error');status.textContent=AppSettings.t(e.message);return null}}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}
-function print(svgs){const url=AppSettings.url('print.html');url.hash='batch='+encodeURIComponent(JSON.stringify(svgs));const w=window.open(url.href,'_blank');if(!w){status.classList.add('error');status.textContent=AppSettings.t('Разрешите открытие вкладки печати.')}}
+function print(values){const r=AppSettings.openPrintJob('barcode',values);if(r!=='opened'){status.classList.add('error');status.textContent=AppSettings.t(r==='too-large'?'Слишком большой пакет печати. Разделите значения на несколько групп.':'Разрешите открытие вкладки печати.')}}
+if(!field && $('print-area')){(globalThis.LabelPrintRenderers ||= {}).barcode=(value)=>makeSVG(value);return}
 $('barcode-svg').addEventListener('click',()=>{const svg=render();if(svg)download(new Blob([serialize(svg)],{type:'image/svg+xml;charset=utf-8'}),'code128.svg')});
 $('barcode-png').addEventListener('click',()=>{const svg=render();if(!svg)return;const blob=new Blob([serialize(svg)],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=1600;c.height=1120;const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>{if(b)download(b,'code128.png')},'image/png')};img.onerror=()=>{URL.revokeObjectURL(url);status.textContent=AppSettings.t('Ошибка PNG.')};img.src=url});
-$('barcode-print').addEventListener('click',()=>{const svg=render();if(svg)print([serialize(svg)])});
-$('barcode-bulk-print').addEventListener('click',()=>{const values=$('barcode-bulk').value.split(/[,\r\n]+/).map(v=>v.trim()).filter(Boolean);if(!values.length||values.length>100){status.classList.add('error');status.textContent=AppSettings.t('Введите от 1 до 100 значений.');return}try{print(values.map(v=>serialize(makeSVG(v))))}catch(e){status.classList.add('error');status.textContent=AppSettings.t(e.message)}});
+$('barcode-print').addEventListener('click',()=>{const svg=render();if(svg)print([field.value.trim()])});
+$('barcode-bulk-print').addEventListener('click',()=>{const values=$('barcode-bulk').value.split(/[,\r\n]+/).map(v=>v.trim()).filter(Boolean);if(!values.length||values.length>100){status.classList.add('error');status.textContent=AppSettings.t('Введите от 1 до 100 значений.');return}try{for(const v of values)makeSVG(v);print(values)}catch(e){status.classList.add('error');status.textContent=AppSettings.t(e.message)}});
 async function openStandalone(){const ok=await AppSettings.openTab('barcode.html',{value:field.value,bulk:$('barcode-bulk').value});if(!ok)status.textContent=AppSettings.t('Не удалось открыть страницу: проверьте блокировку всплывающих окон.');}
 $('open-window')?.addEventListener('click',openStandalone);
 field.addEventListener('input',render);render();

@@ -20,13 +20,26 @@
     let scaledDown = false;
     const hash = location.hash;
     let sources;
-    if (hash.startsWith('#batch=')) sources = JSON.parse(decodeURIComponent(hash.slice(7)));
+    if(hash.startsWith('#job=')){
+      const job=JSON.parse(decodeURIComponent(hash.slice(5)));
+      history.replaceState(null,'',location.pathname+location.search);
+      const allowed=new Set(['qr','dm','barcode','multi']);
+      if(!job || !allowed.has(job.kind) || !Array.isArray(job.values) || job.values.length<1 || job.values.length>100 ||
+         job.values.some(v=>typeof v!=='string'||!v.length||v.length>10000) || typeof job.label!=='string' || job.label.length>96)
+        throw Error('Некорректный набор баннеров.');
+      const render=globalThis.LabelPrintRenderers?.[job.kind];
+      if(typeof render!=='function')throw Error('Не удалось подготовить SVG для печати.');
+      const serializer=new XMLSerializer();
+      sources=job.values.map((value,index)=>serializer.serializeToString(render(value,index,job.label)));
+    }
+    else if (hash.startsWith('#batch=')) sources = JSON.parse(decodeURIComponent(hash.slice(7)));
     else if (hash.startsWith('#svg=')) sources = [decodeURIComponent(hash.slice(5))];
     else throw new Error('Нет данных для печати.');
     if (!Array.isArray(sources) || sources.length < 1 || sources.length > 100 || sources.some(x => typeof x !== 'string' || x.length > 500000)) throw new Error('Некорректный набор баннеров.');
     history.replaceState(null, '', location.pathname + location.search);
     const allowedTags = new Set(['svg', 'title', 'rect', 'defs', 'path', 'g', 'use', 'text', 'tspan']);
     const allowedAttrs = new Set(['xmlns', 'width', 'height', 'viewBox', 'role', 'aria-label', 'fill', 'fill-rule', 'd', 'id', 'transform', 'href', 'x', 'y', 'rx', 'font-family', 'font-size', 'font-weight', 'text-anchor']);
+    const items=[];
     for (const source of sources) {
       const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
       const root = doc.documentElement;
@@ -46,8 +59,9 @@
       if(size.shrunk)scaledDown=true;
       const imported=document.importNode(root,true);
       imported.style.width=size.width+'mm';imported.style.height=size.height+'mm';
-      item.appendChild(imported);area.appendChild(item);
+      item.appendChild(imported);items.push(item);
     }
+    for(const item of items)area.appendChild(item);
     status.textContent = AppSettings.t(`Готово баннеров: ${sources.length}. Откроется диалог печати.`) + ` ${paper.width} × ${paper.height} mm.` + (scaledDown?' '+AppSettings.t('Внимание: изображение уменьшено под выбранную бумагу. Проверьте считывание.'):'');
     // The print call happens in this independent tab, even after popup closes.
     Promise.resolve(document.fonts ? document.fonts.ready : undefined).then(() => {
