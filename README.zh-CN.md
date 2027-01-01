@@ -4,7 +4,7 @@
 
 一个轻量级的离线 Chrome/Edge 扩展和独立 HTML 工具，用于生成可打印的二维码（QR）、GS1 DataMatrix 和 Code 128 标签，适用于库存管理和标签打印。
 
-**当前版本：4.2.5**
+**当前版本：4.2.5** · [在线使用](https://iterforma.github.io/label-generator/zh.html)
 
 ## 功能
 

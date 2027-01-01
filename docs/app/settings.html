@@ -1,0 +1,18 @@
+<!doctype html><html lang="ru"><head><meta name="robots" content="noindex,follow"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Настройки</title><link rel="stylesheet" href="popup.css"></head><body><main>
+<div class="topbar"><a class="back-link" href="popup.html">← <span>Назад к генератору</span></a></div>
+<h1>Настройки</h1>
+<section class="settings-section">
+<label for="language">Язык интерфейса</label>
+<select id="language"><option value="ru">Русский</option><option value="en">English</option><option value="zh">简体中文</option></select>
+</section>
+<section class="settings-section">
+<h2>Размер бумаги</h2>
+<label for="preset">Шаблон этикетки</label><select id="preset"></select>
+<div class="size-fields"><div><label for="paper-width">Ширина, мм</label><input id="paper-width" type="number" step="0.01" min="10" max="500" inputmode="decimal"></div><div><label for="paper-height">Высота, мм</label><input id="paper-height" type="number" step="0.01" min="10" max="500" inputmode="decimal"></div></div>
+<p class="hint">Размеры от 10 до 500 мм.</p><div id="paper-preview" class="paper-preview"><div id="paper-shape"></div><span id="paper-caption"></span></div>
+<label for="scale">Размещение изображения</label><select id="scale"><option value="original">Исходный размер (по умолчанию)</option><option value="fit">Вписать в бумагу</option></select>
+<p class="hint">Исходные размеры сохраняются, если помещаются. Маленький лист уменьшит изображение пропорционально.</p>
+<p class="hint">Ширина — поперёк рулона, высота — вдоль подачи. Установите такой же формат в драйвере принтера; масштаб 100%, поля 0.</p>
+</section>
+<div class="actions"><button id="save">Сохранить настройки</button><button class="secondary" id="reset">Сбросить настройки</button></div><p class="hint">Сохранение только на этом устройстве.</p><p id="status" role="status" aria-live="polite"></p>
+</main><script src="app-settings.js"></script><script src="settings.js"></script></body></html>

@@ -1,0 +1,10 @@
+<!doctype html><html lang="ru"><head><meta name="robots" content="noindex,follow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GS1 DataMatrix — Честный ЗНАК</title><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="dm.css"></head><body><main>
+<div class="topbar"><button type="button" class="window-link" id="open-window" title="Открыть в новой вкладке" aria-label="Открыть в новой вкладке">↗</button><a class="settings-link" href="settings.html" title="Настройки" aria-label="Настройки">⚙</a></div><nav class="tabs"><a href="popup.html">QR-коды</a><a href="dm.html" aria-current="page">GS1 DataMatrix</a><a href="barcode.html">Code 128</a><a href="multi.html">Мультикод</a></nav>
+<h1>GS1 DataMatrix <small>Честный ЗНАК</small></h1>
+<label for="code">Код маркировки</label><textarea id="code" rows="3" spellcheck="false" placeholder="(01)04601234567890(21)ABC123(91)ABCD(92)xyz..."></textarea>
+<p class="hint">Вставьте полученный код маркировки без изменений. Поддерживаются AI в скобках, GS-разделители и [GS]. Код не создаёт маркировку в системе «Честный ЗНАК» — только печатает уже выданный код.</p>
+<div id="dm-preview" class="dm-preview" aria-label="Предпросмотр GS1 DataMatrix"></div>
+<div class="actions"><button id="dm-svg">Скачать SVG</button><button id="dm-png" class="secondary">Скачать PNG</button><button id="dm-print" class="print-wide">Печать</button></div>
+<section class="bulk"><label for="dm-bulk">Массовая печать — один код на строку</label><textarea id="dm-bulk" rows="5" spellcheck="false" placeholder="(01)...(21)...(91)...(92)...&#10;(01)...(21)...(91)...(92)..."></textarea><p class="hint">Каждый код — отдельный лист. Код вверху по центру. До 100 кодов за раз.</p><button id="dm-bulk-print">Массовая печать</button></section>
+<p id="dm-status" role="status" aria-live="polite"></p>
+</main><script src="app-settings.js"></script><script src="datamatrix.js"></script><script src="dm.js"></script></body></html>

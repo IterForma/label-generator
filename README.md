@@ -4,7 +4,7 @@
 
 A lightweight, offline Chrome/Edge extension and standalone HTML utility for making printable QR, GS1 DataMatrix and Code 128 labels. Intended for inventory and label-printing workflows.
 
-**Current version: 4.2.5**
+**Current version: 4.2.5** · [Try online](https://iterforma.github.io/label-generator/)
 
 ## Features
 
